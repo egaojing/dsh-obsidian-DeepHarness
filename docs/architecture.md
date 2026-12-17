@@ -105,7 +105,7 @@ DSH child process
 
 `vaultKey = <vault 目录名>-<sha256(绝对路径)[:16]>`。同一 vault 稳定映射；不同 vault 不碰撞。**绝不能把这个目录放回 vault**：DSH 会在这里生成数百个 symlink（Windows 无 symlink 权限时是数万文件），同步盘会卡死——这是迁移的直接原因。
 
-DSH 0.2 对 legacy `settings.yaml` 的导入是 Loader settle 之后的异步动作：第一次请求已经从旧 profile 默认值（deepseek-official / deepseek-flash）选型，会以 MISSING_CREDENTIAL 失败。`ensurePluginDshHome` 因此每次把同一份 settings 文档转写进 `profiles/headless/cordis.patch.yml`（`settingsDocumentToProfilePatch`）；这是插件覆盖的派生文件，不用于手改。非 DeepSeek provider 还会把用户 `~/.dsh/settings.yaml` 的整个 `llm-pi-ai` 块复制进隔离的 settings.yaml（无声明时 OpenCode Go / Magpie 有内置 fallback）。
+DSH 0.2 对 legacy `settings.yaml` 的导入是 Loader settle 之后的异步动作：第一次请求已经从旧 profile 默认值（deepseek-official / deepseek-flash）选型，会以 MISSING_CREDENTIAL 失败。`ensurePluginDshHome` 因此每次把同一份 settings 文档转写进 `profiles/headless/cordis.patch.yml`（`settingsDocumentToProfilePatch`）；这是插件覆盖的派生文件，不用于手改。非 DeepSeek provider 还会把用户 `~/.dsh/settings.yaml` 的整个 `llm-pi-ai` 块复制进隔离的 settings.yaml（无声明时 OpenCode Go / Magpie 有内置 fallback）。另外 `dsh-headless` 的 profile patch 把 `credentials` 插件设成 `disabled: true`（“one-shot jobs use launch-time credentials”），`apiKeyEnv` 指向 `~/.dsh/.credentials.yaml` 的 provider 在插件 `apiKey` 留空时因此报 MISSING_CREDENTIAL；派生 patch 末尾追加 id-targeted override `- id: credentials` / `disabled: false` 重新启用 DSH 自带的 credentials-local，让它自己读 symlink 的凭据文件（插件不读密钥）。
 
 ### 其他
 
@@ -168,7 +168,7 @@ DLEVENT\t{"t":"tool","status":"result","id":"...","ok":true,"summary":"..."}
 - **沙箱模式**：`DSH_PERMISSION_MODE` 由 DSH 的 sandbox policy 消费。默认 `workspace-write`：bash 与文件工具只能写 vault 工作区 + 系统临时目录；`read-only` 拒绝写；`danger-full-access` 等同终端运行，可读写 vault 外。
 - **二次确认**：`plugin.setPermissionMode()` 是唯一入口；切入 full access 必须经过 `SecurityConfirmModal`，设置页与 chat header 共用。
 - **工具后端 ≠ 沙箱**：`DSH_TOOLS_MODE=native|code|both` 只选择工具执行后端；不要把它当权限开关，也不要写 `workspace-write`（v0.1.0 的历史 bug）。
-- **凭据**：默认复用用户 `~/.dsh/.credentials.yaml`（symlink，Windows 复制）；可选插件专属 `apiKey` 存插件 `data.json`，运行时注入 `DEEPSEEK_API_KEY` / `OPENCODE_GO_API_KEY`，不写日志、不进诊断报告。
+- **凭据**：默认复用用户 `~/.dsh/.credentials.yaml`（symlink，Windows 复制；`dsh-headless` 默认禁用 `credentials` 服务，派生 profile patch 以 `- id: credentials` / `disabled: false` 重新启用）；可选插件专属 `apiKey` 存插件 `data.json`，运行时注入 `DEEPSEEK_API_KEY` / `OPENCODE_GO_API_KEY`，不写日志、不进诊断报告。
 - **网络**：插件自身只在用户点“检查更新”时请求 GitHub Releases；无遥测。
 - **写入**：插件写 patch/history/settings 用 temp + rename；history 在 unload 时同步落盘。
 - **fail-closed**：DSH 沙箱不可用时返回 `SANDBOX_UNAVAILABLE`，不要降级成无沙箱。
