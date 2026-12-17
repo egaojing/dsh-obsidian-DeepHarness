@@ -117,7 +117,8 @@ DeepHarness 已经证明了一件事：DSH 的完整工具链可以在 Obsidian 
 - 设置页 provider 下拉同时列出用户 `~/.dsh/settings.yaml` 的 `llm-pi-ai.providers` 路由；「从 DSH 导入」会追加 `llm-pi-ai.providers.*.models` 的模型 id（Magpie 的 56 个网关模型可一键导入）。
 - 非 DeepSeek provider 会把用户自己的整个 `llm-pi-ai` 块复制进插件 DSH_HOME 的 settings.yaml；没有声明时 Magpie 用内置三路由 fallback。`apiKeyEnv` 从用户 provider 定义读，插件 API Key 注入 `MAGPIE_GATEWAY_KEY`。
 - 首次运行修复：DSH 0.2 的 legacy settings.yaml 导入发生在 Loader settle 之后（第一次请求仍按默认 deepseek-official 选型 → MISSING_CREDENTIAL）。`ensurePluginDshHome` 每次把 settings 文档转成 `profiles/headless/cordis.patch.yml`（`settingsDocumentToProfilePatch`）直接预写，首次请求即用所选 provider（e2e：magpie + `auto/deepseek-v4.1-flash` → OK）。
-- 验收：353 tests / tsc / build / eslint 通过；真实 DSH headless e2e（经 DshClient，provider magpie）rc0 返回 OK。真实 Obsidian vault 手测尚未做。
+- 真实 vault 首轮反馈：界面报 `No model credential found ...`，session 原始错误 `MISSING_CREDENTIAL`（`llm-pi-ai: no credential for provider route "magpie"; ... MAGPIE_GATEWAY_KEY ... not set`）。根因：`dsh-headless` 的 profile patch 把 `credentials` 插件 `disabled: true`，而插件 `apiKey` 留空时也没注入 env。修复：`settingsDocumentToProfilePatch` 末尾追加 id-targeted override `- id: credentials` / `disabled: false`，让 DSH credentials-local 读 symlink 的 `~/.dsh/.credentials.yaml`。手测：加 override 后 headless 直跑「只回复：OK」rc0 → `OK`。
+- 验收：353 tests / tsc / build / eslint 通过；真实 DSH headless e2e（经 DshClient，provider magpie）rc0 返回 OK。2026-12-17 修复 credentials 后，真实 Obsidian vault 手测通过：发送「只回复：OK」→ succeed / OK（20s）。
 
 ## 6. Later — 0.3+
 
