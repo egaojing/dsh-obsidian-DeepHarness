@@ -874,6 +874,7 @@ export class ChatView extends ItemView {
         dshHome,
         apiKey: this.plugin.settings.apiKey.trim() || undefined,
         provider: this.plugin.settings.provider,
+        apiKeyEnv: this.runner.apiKeyEnvFor?.(this.plugin.settings.provider),
         toolsMode: this.plugin.settings.toolExecutionMode,
         permissionMode: this.plugin.settings.permissionMode,
         patchPath: patchPaths,
