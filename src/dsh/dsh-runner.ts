@@ -304,6 +304,13 @@ export function settingsDocumentToProfilePatch(settingsText: string): string {
     for (const line of body) out.push(line ? `  ${line}` : '');
     out.push('');
   }
+  // dsh-headless ships the local credential store disabled ("one-shot jobs
+  // use launch-time credentials"). The plugin symlinks the user's
+  // ~/.dsh/.credentials.yaml into its DSH_HOME, so re-enable the store with
+  // an id-targeted override: a provider whose apiKeyEnv names a stored
+  // credential (e.g. MAGPIE_GATEWAY_KEY) can then resolve it without the
+  // plugin ever reading the secret itself.
+  out.push('- id: credentials', '  disabled: false', '');
   return out.join('\n');
 }
 
