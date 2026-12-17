@@ -742,6 +742,7 @@ describe('DshRunner inherits the user DSH_HOME config', () => {
     expect(patch).toContain('- id: agent-default-model');
     expect(patch).toContain('provider: magpie');
     expect(patch).toContain('model: deepseek-flash');
+    expect(patch).toContain('- id: credentials\n  disabled: false');
     expect(settingsDocumentToProfilePatch('llm-pi-ai:\n  providers:\n    x: y\n')).toContain('    providers:');
   });
 
